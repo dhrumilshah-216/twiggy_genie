@@ -6,7 +6,9 @@ from fastapi.responses import JSONResponse
 
 from backend.app.config import get_settings
 from backend.app.database import Base, SessionLocal, engine
+from backend.app.routers import cart as cart_router
 from backend.app.routers import eval as eval_router
+from backend.app.routers import orders as orders_router
 from backend.app.routers import profile as profile_router
 from backend.app.routers import restaurants as restaurants_router
 from backend.app.services.seed_service import seed_database
@@ -64,6 +66,8 @@ def create_app() -> FastAPI:
     app.include_router(eval_router.router)
     app.include_router(restaurants_router.router)
     app.include_router(profile_router.router)
+    app.include_router(cart_router.router)
+    app.include_router(orders_router.router)
 
     return app
 

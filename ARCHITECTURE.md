@@ -18,3 +18,17 @@
   - `POST /api/eval/token`
   - `GET /api/restaurants`, `GET /api/restaurants/{id}`, `GET /api/restaurants/{id}/menu`
   - `GET /api/profile`, `PATCH /api/profile`
+
+
+## Phase 2: Commerce Layer
+
+- **Models** (`backend/app/models/commerce.py`): `Cart`, `CartItem`, `Order`, `OrderItem`, `OrderConfirmation`.
+- **ETA & Pricing** (`eta_service.py`, `pricing_service.py`):
+  - Haversine distance with city-specific default coordinates and deterministic 24 km/h urban delivery speed.
+  - `ETA = prep_minutes + travel_minutes`.
+  - Transparent delivery fee (`₹25` base + `₹5/km`) and `₹2000` high-value approval threshold.
+- **Cart & Order Safeguards** (`cart_service.py`, `order_service.py`):
+  - Single active cart per user with price snapshots, dietary/allergen validation, and automatic confirmation invalidation on cart mutation.
+  - `preview_order` issues a cryptographically random, 5-minute expiring confirmation bound to user, cart, and `cart_state_hash`.
+  - `place_order` rejects missing, expired, reused, invalidated, wrong-user, or stale-cart confirmations, revalidates all constraints, and runs a background-safe order simulator (`PLACED -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED`).
+- **Endpoints**: `/api/cart/*`, `/api/orders/*`, and extended `/api/restaurants` search filters.
