@@ -52,3 +52,20 @@
 - **Pages** (`frontend/src/app/`): Landing/Auth (`/`), Profile (`/profile`), Genie Chat (`/chat`), Orders & Tracking (`/orders`).
 - **Components** (`frontend/src/components/`): `Navbar`, `LiveCartPanel` (with explicit confirmation and ₹2000+ approval).
 - **API Client** (`frontend/src/lib/api.ts`): Authenticated REST + SSE streaming client (`NEXT_PUBLIC_API_URL`).
+
+
+## Phase 6: System Diagram, Security & Deployment Trade-offs
+
+```mermaid
+flowchart LR
+  User["Next.js Frontend (Vercel)"] -->|REST + SSE| API["FastAPI Backend (Render)"]
+  API -->|Streamable HTTP + Bearer| MCP["/mcp Server (FastMCP)"]
+  API -->|google-genai| Gemini["Gemini API"]
+  MCP --> Services["Commerce Services (Diet, Allergen, ETA, Cart, Order)"]
+  Services --> DB["PostgreSQL / SQLite"]
+```
+
+- **Authentication Model**: Opaque bearer tokens (`secrets.token_urlsafe`), stored only as SHA-256 hashes. User identity is resolved exclusively from the verified token.
+- **Confirmation Security**: `preview_order` binds a cryptographically random `confirmation_id` to `(user_id, cart_id, cart_state_hash)` with a 5-minute TTL; any cart mutation invalidates pending confirmations, and totals > ₹2000 require explicit renewed approval.
+- **Guardrails**: Dietary (`veg`, `jain`, `eggetarian`, `nonveg`) and allergen checks are enforced in backend services; restaurant descriptions are treated strictly as untrusted data.
+- **Deployment Trade-offs**: Local development uses SQLite; production uses `render.yaml` (Render free-tier web service + PostgreSQL) and `frontend/vercel.json` (Vercel) with `CORS_ORIGINS` and `DATABASE_URL` configured via environment variables.
