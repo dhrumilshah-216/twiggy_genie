@@ -45,3 +45,10 @@
 - **MCP Client Bridge** (`backend/app/agent/mcp_client.py`): Connects to `/mcp` over Streamable HTTP using the authenticated user's bearer token.
 - **Gemini Agent** (`backend/app/agent/genie_agent.py`): Uses `google-genai` tool/function calling, per-user/session history, prompt-injection safeguards, and explicit confirmation before `place_order`.
 - **Chat Router** (`backend/app/routers/chat.py`): `POST /api/chat` (SSE streaming of `session`, `tool_call`, `tool_result`, `assistant_message`, `error`) and `GET /api/chat/{session_id}`.
+
+
+## Phase 5: Next.js Frontend
+
+- **Pages** (`frontend/src/app/`): Landing/Auth (`/`), Profile (`/profile`), Genie Chat (`/chat`), Orders & Tracking (`/orders`).
+- **Components** (`frontend/src/components/`): `Navbar`, `LiveCartPanel` (with explicit confirmation and ₹2000+ approval).
+- **API Client** (`frontend/src/lib/api.ts`): Authenticated REST + SSE streaming client (`NEXT_PUBLIC_API_URL`).

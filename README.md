@@ -30,3 +30,12 @@
 - **URL**: `http://localhost:8000/mcp`
 - **Header**: `Authorization: Bearer <token>` (obtain a token from `POST /api/eval/token`)
 - **Tools**: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`
+
+## Running the Frontend
+
+```powershell
+cd frontend
+Copy-Item .env.example .env.local
+npm install
+npm run dev
+```
