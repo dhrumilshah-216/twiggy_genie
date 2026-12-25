@@ -10,6 +10,7 @@ from backend.app.database import Base, SessionLocal, engine
 from backend.app.mcp_server import current_mcp_user_id, mcp
 from backend.app.models.user import User
 from backend.app.routers import cart as cart_router
+from backend.app.routers import chat as chat_router
 from backend.app.routers import eval as eval_router
 from backend.app.routers import orders as orders_router
 from backend.app.routers import profile as profile_router
@@ -125,6 +126,7 @@ def create_app() -> FastAPI:
     app.include_router(profile_router.router)
     app.include_router(cart_router.router)
     app.include_router(orders_router.router)
+    app.include_router(chat_router.router)
 
     mcp.settings.streamable_http_path = "/"
     mcp._session_manager = None

@@ -38,3 +38,10 @@
 
 - **MCP Server** (`backend/app/mcp_server.py`): Official `mcp` Python SDK (`FastMCP(..., stateless_http=True)`) exposing all 8 commerce tools (`search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`), delegating directly to the existing commerce services.
 - **Auth Middleware** (`MCPBearerAuthMiddleware` in `backend/app/main.py`): Authenticates every `/mcp` request via `Authorization: Bearer <token>` and binds the verified `user_id` via `ContextVar`.
+
+
+## Phase 4: Gemini + MCP Agent
+
+- **MCP Client Bridge** (`backend/app/agent/mcp_client.py`): Connects to `/mcp` over Streamable HTTP using the authenticated user's bearer token.
+- **Gemini Agent** (`backend/app/agent/genie_agent.py`): Uses `google-genai` tool/function calling, per-user/session history, prompt-injection safeguards, and explicit confirmation before `place_order`.
+- **Chat Router** (`backend/app/routers/chat.py`): `POST /api/chat` (SSE streaming of `session`, `tool_call`, `tool_result`, `assistant_message`, `error`) and `GET /api/chat/{session_id}`.

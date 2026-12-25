@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     SEED_DIR: str = str(Path(__file__).resolve().parents[2] / "data" / "seed")
     TOKEN_BYTES: int = 32
     DEBUG: bool = False
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-2.5-flash"
+    MCP_SERVER_URL: str = "http://127.0.0.1:8000/mcp"
 
     model_config = SettingsConfigDict(
         env_file=".env",
