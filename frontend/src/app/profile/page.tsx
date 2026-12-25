@@ -82,10 +82,11 @@ export default function ProfilePage() {
               </div>
             )}
             <div>
-              <label className="mb-1 block text-xs font-medium text-stone-600">
+              <label htmlFor="address" className="mb-1 block text-xs font-medium text-stone-600">
                 Delivery Address
               </label>
               <input
+                id="address"
                 type="text"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
@@ -95,10 +96,11 @@ export default function ProfilePage() {
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-medium text-stone-600">
+                <label htmlFor="city" className="mb-1 block text-xs font-medium text-stone-600">
                   City
                 </label>
                 <input
+                  id="city"
                   type="text"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
@@ -106,10 +108,11 @@ export default function ProfilePage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-stone-600">
+                <label htmlFor="diet" className="mb-1 block text-xs font-medium text-stone-600">
                   Diet
                 </label>
                 <select
+                  id="diet"
                   value={diet}
                   onChange={(e) => setDiet(e.target.value as DietType)}
                   className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm"
@@ -123,10 +126,11 @@ export default function ProfilePage() {
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-medium text-stone-600">
+                <label htmlFor="allergens" className="mb-1 block text-xs font-medium text-stone-600">
                   Allergens
                 </label>
                 <input
+                  id="allergens"
                   type="text"
                   value={allergens}
                   onChange={(e) => setAllergens(e.target.value)}
@@ -135,10 +139,11 @@ export default function ProfilePage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-stone-600">
+                <label htmlFor="budget" className="mb-1 block text-xs font-medium text-stone-600">
                   Budget (₹)
                 </label>
                 <input
+                  id="budget"
                   type="number"
                   min={50}
                   value={budget}

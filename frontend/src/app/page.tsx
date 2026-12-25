@@ -73,10 +73,11 @@ export default function LandingPage() {
               </div>
             )}
             <div>
-              <label className="mb-1 block text-xs font-medium text-stone-600">
+              <label htmlFor="city" className="mb-1 block text-xs font-medium text-stone-600">
                 City
               </label>
               <select
+                id="city"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm"
@@ -91,10 +92,11 @@ export default function LandingPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-stone-600">
+              <label htmlFor="diet" className="mb-1 block text-xs font-medium text-stone-600">
                 Dietary Preference
               </label>
               <select
+                id="diet"
                 value={diet}
                 onChange={(e) => setDiet(e.target.value as DietType)}
                 className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm"
@@ -106,10 +108,11 @@ export default function LandingPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-stone-600">
+              <label htmlFor="allergens" className="mb-1 block text-xs font-medium text-stone-600">
                 Allergens (comma-separated)
               </label>
               <input
+                id="allergens"
                 type="text"
                 value={allergens}
                 onChange={(e) => setAllergens(e.target.value)}
@@ -118,12 +121,13 @@ export default function LandingPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-stone-600">
+              <label htmlFor="budget" className="mb-1 block text-xs font-medium text-stone-600">
                 Budget (₹)
               </label>
               <input
                 type="number"
                 min={50}
+                id="budget"
                 value={budget}
                 onChange={(e) => setBudget(e.target.value)}
                 className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm"

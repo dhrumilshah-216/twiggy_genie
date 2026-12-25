@@ -51,11 +51,11 @@ export default function ChatPage() {
     setStreaming(true);
 
     const userMsg: ChatMessage = {
-      id: `u-${Date.now()}`,
+      id: `u-${crypto.randomUUID()}`,
       role: "user",
       content: trimmed,
     };
-    const assistantId = `a-${Date.now()}`;
+    const assistantId = `a-${crypto.randomUUID()}`;
     const tools: ToolEvent[] = [];
 
     setMessages((prev) => [
@@ -190,7 +190,7 @@ export default function ChatPage() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              sendMessage(input);
+              void sendMessage(input);
             }}
             className="flex gap-2 border-t border-stone-100 p-3"
           >
