@@ -32,3 +32,9 @@
   - `preview_order` issues a cryptographically random, 5-minute expiring confirmation bound to user, cart, and `cart_state_hash`.
   - `place_order` rejects missing, expired, reused, invalidated, wrong-user, or stale-cart confirmations, revalidates all constraints, and runs a background-safe order simulator (`PLACED -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED`).
 - **Endpoints**: `/api/cart/*`, `/api/orders/*`, and extended `/api/restaurants` search filters.
+
+
+## Phase 3: Remote Streamable HTTP MCP
+
+- **MCP Server** (`backend/app/mcp_server.py`): Official `mcp` Python SDK (`FastMCP(..., stateless_http=True)`) exposing all 8 commerce tools (`search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`), delegating directly to the existing commerce services.
+- **Auth Middleware** (`MCPBearerAuthMiddleware` in `backend/app/main.py`): Authenticates every `/mcp` request via `Authorization: Bearer <token>` and binds the verified `user_id` via `ContextVar`.

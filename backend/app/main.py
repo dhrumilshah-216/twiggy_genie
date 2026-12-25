@@ -3,15 +3,71 @@ from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy import select
 
 from backend.app.config import get_settings
 from backend.app.database import Base, SessionLocal, engine
+from backend.app.mcp_server import current_mcp_user_id, mcp
+from backend.app.models.user import User
 from backend.app.routers import cart as cart_router
 from backend.app.routers import eval as eval_router
 from backend.app.routers import orders as orders_router
 from backend.app.routers import profile as profile_router
 from backend.app.routers import restaurants as restaurants_router
+from backend.app.security.tokens import hash_token
 from backend.app.services.seed_service import seed_database
+
+
+class MCPBearerAuthMiddleware:
+    """ASGI middleware that authenticates every /mcp request via Bearer token."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        headers = {k.decode("latin1").lower(): v.decode("latin1") for k, v in scope.get("headers", [])}
+        auth_header = headers.get("authorization", "")
+        if not auth_header.lower().startswith("bearer "):
+            resp = JSONResponse(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                content={"error": {"code": 401, "message": "Missing or invalid Bearer token"}},
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+            await resp(scope, receive, send)
+            return
+
+        raw_token = auth_header[7:].strip()
+        if not raw_token:
+            resp = JSONResponse(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                content={"error": {"code": 401, "message": "Empty Bearer token"}},
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+            await resp(scope, receive, send)
+            return
+
+        token_digest = hash_token(raw_token)
+        with SessionLocal() as db:
+            user = db.scalar(select(User).where(User.token_hash == token_digest))
+            if user is None:
+                resp = JSONResponse(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    content={"error": {"code": 401, "message": "Invalid or expired Bearer token"}},
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+                await resp(scope, receive, send)
+                return
+            user_id = user.id
+
+        ctx_token = current_mcp_user_id.set(user_id)
+        try:
+            await self.app(scope, receive, send)
+        finally:
+            current_mcp_user_id.reset(ctx_token)
 
 
 @asynccontextmanager
@@ -22,7 +78,8 @@ async def lifespan(_: FastAPI):
         seed_database(db)
     finally:
         db.close()
-    yield
+    async with mcp.session_manager.run():
+        yield
 
 
 def create_app() -> FastAPI:
@@ -68,6 +125,10 @@ def create_app() -> FastAPI:
     app.include_router(profile_router.router)
     app.include_router(cart_router.router)
     app.include_router(orders_router.router)
+
+    mcp.settings.streamable_http_path = "/"
+    mcp._session_manager = None
+    app.mount("/mcp", MCPBearerAuthMiddleware(mcp.streamable_http_app()))
 
     return app
 
