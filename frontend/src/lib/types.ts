@@ -73,3 +73,10 @@ export interface ChatMessage {
   content: string;
   tools?: ToolEvent[];
 }
+
+export interface AuthResponse {
+  token: string;
+  user_id: string;
+  email: string;
+  name: string;
+}

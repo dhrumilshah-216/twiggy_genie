@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { clearToken } from "../lib/api";
+import { logout } from "../lib/api";
 
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
 
-  const handleSignOut = () => {
-    clearToken();
+  const handleSignOut = async () => {
+    await logout();
     router.push("/");
   };
 

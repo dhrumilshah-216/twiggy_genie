@@ -1,4 +1,5 @@
 import type {
+  AuthResponse,
   Cart,
   DietType,
   Order,
@@ -55,6 +56,54 @@ export async function createEvalToken(payload: {
   budget: number;
 }): Promise<{ token: string }> {
   return apiFetch<{ token: string }>("/api/eval/token", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function signUp(payload: {
+  name: string;
+  email: string;
+  password: string;
+  city: string;
+  diet: DietType;
+  allergens: string[];
+  budget: number;
+}): Promise<AuthResponse> {
+  return apiFetch<AuthResponse>("/api/auth/signup", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function login(payload: {
+  email: string;
+  password: string;
+}): Promise<AuthResponse> {
+  return apiFetch<AuthResponse>("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function logout(): Promise<void> {
+  try {
+    await apiFetch<{ status: string }>("/api/auth/logout", {
+      method: "POST",
+    });
+  } catch {
+    // Ignore network/401 errors on logout
+  } finally {
+    clearToken();
+  }
+}
+
+export async function upgradeAccount(payload: {
+  name: string;
+  email: string;
+  password: string;
+}): Promise<AuthResponse> {
+  return apiFetch<AuthResponse>("/api/auth/upgrade", {
     method: "POST",
     body: JSON.stringify(payload),
   });
