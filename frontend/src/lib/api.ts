@@ -27,6 +27,14 @@ export function clearToken(): void {
   }
 }
 
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
 async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = getToken();
   const headers = new Headers(init.headers);
@@ -39,12 +47,15 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   const res = await fetch(`${API_URL}${path}`, { ...init, headers });
   if (!res.ok) {
+    if (res.status === 401) {
+      clearToken();
+    }
     const errBody = await res.json().catch(() => ({}));
     const msg =
       errBody?.error?.message ||
       errBody?.detail ||
       `Request failed (${res.status})`;
-    throw new Error(msg);
+    throw new ApiError(msg, res.status);
   }
   return res.json() as Promise<T>;
 }
@@ -187,8 +198,14 @@ export async function streamChat(
   });
 
   if (!res.ok || !res.body) {
+    if (res.status === 401) {
+      clearToken();
+    }
     const errBody = await res.json().catch(() => ({}));
-    throw new Error(errBody?.error?.message || `Chat failed (${res.status})`);
+    throw new ApiError(
+      errBody?.error?.message || `Chat failed (${res.status})`,
+      res.status
+    );
   }
 
   const reader = res.body.getReader();

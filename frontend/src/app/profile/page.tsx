@@ -1,39 +1,27 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import Navbar from "../../components/Navbar";
-import { getProfile, getToken, updateProfile } from "../../lib/api";
+import { updateProfile } from "../../lib/api";
+import { useRequireAuth } from "../../lib/useRequireAuth";
 import type { DietType } from "../../lib/types";
 
 export default function ProfilePage() {
-  const router = useRouter();
-  const [city, setCity] = useState("Bengaluru");
-  const [diet, setDiet] = useState<DietType>("veg");
-  const [allergens, setAllergens] = useState("");
-  const [budget, setBudget] = useState("500");
-  const [address, setAddress] = useState("");
-  const [loading, setLoading] = useState(true);
+  const { profile, setProfile, loading, error: authError } = useRequireAuth();
+  const [city, setCity] = useState<string | null>(null);
+  const [diet, setDiet] = useState<DietType | null>(null);
+  const [allergens, setAllergens] = useState<string | null>(null);
+  const [budget, setBudget] = useState<string | null>(null);
+  const [address, setAddress] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!getToken()) {
-      router.push("/");
-      return;
-    }
-    getProfile()
-      .then((p) => {
-        setCity(p.city);
-        setDiet(p.diet);
-        setAllergens(p.allergens.join(", "));
-        setBudget(String(p.budget));
-        setAddress(p.address || "");
-      })
-      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load profile"))
-      .finally(() => setLoading(false));
-  }, [router]);
+  const effectiveCity = city ?? profile?.city ?? "Bengaluru";
+  const effectiveDiet = diet ?? profile?.diet ?? "veg";
+  const effectiveAllergens = allergens ?? (profile ? profile.allergens.join(", ") : "");
+  const effectiveBudget = budget ?? (profile ? String(profile.budget) : "500");
+  const effectiveAddress = address ?? profile?.address ?? "";
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,15 +30,16 @@ export default function ProfilePage() {
     setError(null);
     try {
       const updated = await updateProfile({
-        city,
-        diet,
-        allergens: allergens
+        city: effectiveCity,
+        diet: effectiveDiet,
+        allergens: effectiveAllergens
           .split(",")
           .map((a) => a.trim().toLowerCase())
           .filter(Boolean),
-        budget: Number(budget) || 500,
-        address: address.trim() || null,
+        budget: Number(effectiveBudget) || 500,
+        address: effectiveAddress.trim() || null,
       });
+      setProfile(updated);
       setMessage(`Profile updated for ${updated.city} (${updated.diet}).`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to update profile");
@@ -76,9 +65,9 @@ export default function ProfilePage() {
                 {message}
               </div>
             )}
-            {error && (
+            {(error || authError) && (
               <div className="rounded-lg bg-red-50 p-3 text-xs text-red-700">
-                {error}
+                {error || authError}
               </div>
             )}
             <div>
@@ -88,7 +77,7 @@ export default function ProfilePage() {
               <input
                 id="address"
                 type="text"
-                value={address}
+                value={effectiveAddress}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="Flat, Street, Landmark"
                 className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm"
@@ -102,7 +91,7 @@ export default function ProfilePage() {
                 <input
                   id="city"
                   type="text"
-                  value={city}
+                  value={effectiveCity}
                   onChange={(e) => setCity(e.target.value)}
                   className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm"
                 />
@@ -113,7 +102,7 @@ export default function ProfilePage() {
                 </label>
                 <select
                   id="diet"
-                  value={diet}
+                  value={effectiveDiet}
                   onChange={(e) => setDiet(e.target.value as DietType)}
                   className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm"
                 >
@@ -132,7 +121,7 @@ export default function ProfilePage() {
                 <input
                   id="allergens"
                   type="text"
-                  value={allergens}
+                  value={effectiveAllergens}
                   onChange={(e) => setAllergens(e.target.value)}
                   placeholder="peanut, gluten"
                   className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm"
@@ -146,7 +135,7 @@ export default function ProfilePage() {
                   id="budget"
                   type="number"
                   min={50}
-                  value={budget}
+                  value={effectiveBudget}
                   onChange={(e) => setBudget(e.target.value)}
                   className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm"
                 />

@@ -1,16 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import LiveCartPanel from "../../components/LiveCartPanel";
 import Navbar from "../../components/Navbar";
-import { getCart, getProfile, getToken, streamChat } from "../../lib/api";
+import { getCart, streamChat } from "../../lib/api";
+import { useRequireAuth } from "../../lib/useRequireAuth";
 import type {
   Cart,
   ChatMessage,
   Order,
   ToolEvent,
-  UserProfile,
 } from "../../lib/types";
 
 const SUGGESTIONS = [
@@ -20,8 +19,7 @@ const SUGGESTIONS = [
 ];
 
 export default function ChatPage() {
-  const router = useRouter();
-  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const { profile, loading: authLoading, error: authError } = useRequireAuth();
   const [cart, setCart] = useState<Cart | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -31,17 +29,33 @@ export default function ChatPage() {
   const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
 
   useEffect(() => {
-    if (!getToken()) {
-      router.push("/");
-      return;
-    }
-    Promise.all([getProfile(), getCart()])
-      .then(([p, c]) => {
-        setProfile(p);
-        setCart(c);
-      })
-      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load session"));
-  }, [router]);
+    if (!profile) return;
+    getCart()
+      .then(setCart)
+      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load cart"));
+  }, [profile]);
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-stone-50 text-stone-900">
+        <Navbar />
+        <main className="mx-auto max-w-6xl px-4 py-12 text-sm text-stone-500">
+          Verifying session...
+        </main>
+      </div>
+    );
+  }
+
+  if (authError) {
+    return (
+      <div className="min-h-screen bg-stone-50 text-stone-900">
+        <Navbar />
+        <main className="mx-auto max-w-6xl px-4 py-12 text-sm text-red-700">
+          {authError}
+        </main>
+      </div>
+    );
+  }
 
   const sendMessage = async (text: string) => {
     const trimmed = text.trim();

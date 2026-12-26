@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import Navbar from "../../components/Navbar";
-import { cancelOrder, getToken, listOrders } from "../../lib/api";
+import { cancelOrder, listOrders } from "../../lib/api";
+import { useRequireAuth } from "../../lib/useRequireAuth";
 import type { Order } from "../../lib/types";
 
 export default function OrdersPage() {
-  const router = useRouter();
+  const { profile, loading: authLoading, error: authError } = useRequireAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -20,12 +20,9 @@ export default function OrdersPage() {
   };
 
   useEffect(() => {
-    if (!getToken()) {
-      router.push("/");
-      return;
-    }
+    if (!profile) return;
     loadOrders();
-  }, [router]);
+  }, [profile]);
 
   const handleCancel = async (orderId: string) => {
     setError(null);
@@ -51,13 +48,13 @@ export default function OrdersPage() {
           </button>
         </div>
 
-        {error && (
+        {(error || authError) && (
           <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-            {error}
+            {error || authError}
           </div>
         )}
 
-        {loading ? (
+        {authLoading || loading ? (
           <p className="text-sm text-stone-500">Loading orders...</p>
         ) : orders.length === 0 ? (
           <div className="rounded-2xl border border-stone-200 bg-white p-10 text-center text-sm text-stone-500">
