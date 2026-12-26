@@ -10,6 +10,7 @@ from backend.app.config import get_settings
 from backend.app.database import Base, SessionLocal, engine, run_auth_migrations
 from backend.app.mcp_server import current_mcp_user_id, mcp
 from backend.app.models.user import User
+from backend.app.routers import auth as auth_router
 from backend.app.routers import cart as cart_router
 from backend.app.routers import chat as chat_router
 from backend.app.routers import eval as eval_router
@@ -132,6 +133,7 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
 
     app.include_router(eval_router.router)
+    app.include_router(auth_router.router)
     app.include_router(restaurants_router.router)
     app.include_router(profile_router.router)
     app.include_router(cart_router.router)
