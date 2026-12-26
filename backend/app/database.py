@@ -1,5 +1,5 @@
 from typing import Generator
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from backend.app.config import get_settings
@@ -32,3 +32,24 @@ def get_db() -> Generator[Session, None, None]:
         yield db
     finally:
         db.close()
+
+
+def run_auth_migrations(target_engine=None) -> None:
+    """Idempotently add persistent auth columns and email index to existing users table."""
+    eng = target_engine or engine
+    inspector = inspect(eng)
+    if "users" not in inspector.get_table_names():
+        return
+
+    existing_cols = {col["name"] for col in inspector.get_columns("users")}
+    existing_indexes = {idx["name"] for idx in inspector.get_indexes("users")}
+
+    with eng.begin() as conn:
+        if "email" not in existing_cols:
+            conn.execute(text("ALTER TABLE users ADD COLUMN email VARCHAR(255)"))
+        if "name" not in existing_cols:
+            conn.execute(text("ALTER TABLE users ADD COLUMN name VARCHAR(120)"))
+        if "password_hash" not in existing_cols:
+            conn.execute(text("ALTER TABLE users ADD COLUMN password_hash VARCHAR(255)"))
+        if "ix_users_email" not in existing_indexes:
+            conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_email ON users (email)"))

@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select
 
 from backend.app.config import get_settings
-from backend.app.database import Base, SessionLocal, engine
+from backend.app.database import Base, SessionLocal, engine, run_auth_migrations
 from backend.app.mcp_server import current_mcp_user_id, mcp
 from backend.app.models.user import User
 from backend.app.routers import cart as cart_router
@@ -75,6 +75,7 @@ class MCPBearerAuthMiddleware:
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     Base.metadata.create_all(bind=engine)
+    run_auth_migrations(engine)
     db = SessionLocal()
     try:
         seed_database(db)
