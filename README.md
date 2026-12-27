@@ -14,7 +14,7 @@ Twiggy Genie enables users to discover restaurants, browse menus, manage a cart,
 - **Commerce Engine**: 120 seeded restaurants (`R001`–`R120`) and 3,000 dishes (`D0001`–`D3000`), Haversine ETA calculation, transparent delivery fees, single-restaurant cart, expiring `OrderConfirmation` bound to `cart_state_hash`, ₹2,000+ renewed approval, and background order progression (`PLACED` → `ACCEPTED` → `PREPARING` → `OUT_FOR_DELIVERY` → `DELIVERED`).
 - **Remote Streamable HTTP MCP Server (`/mcp`)**: Exposes 8 authenticated commerce tools over the official `mcp` Python SDK.
 - **Gemini AI Agent (`POST /api/chat`)**: Streams SSE responses and tool-call traces while orchestrating the MCP server via `MCPClientBridge`.
-- **Next.js Frontend**: Responsive Sign In / Sign Up / Upgrade, Profile, Genie Chat with Live Cart Panel, and Order Tracking.
+- **Next.js Frontend**: Responsive Sign In / Sign Up / Upgrade, Profile, Genie Chat with Live Cart Panel, browser-based Voice Input (`en-IN` / `hi-IN`) & automatic sentence-by-sentence Voice Output, and Order Tracking.
 
 ## 3. Technology Stack
 
@@ -110,6 +110,7 @@ No hardcoded demo accounts are shipped. Create an account on the Sign Up tab at 
 | Remote Streamable HTTP MCP server (`/mcp`, 8 tools) | Implemented and verified |
 | Gemini AI agent (`POST /api/chat` SSE) | Implemented and verified (mocked Gemini in unit tests) |
 | Next.js frontend (Auth, Profile, Chat, Orders) | Implemented and verified (lint + build + live homepage) |
+| Browser Voice Input & Auto-Speak Output (Web Speech API) | Implemented; frontend lint & build verified (live browser playback unverified in CLI) |
 | Live Neon PostgreSQL + Render + Vercel deployment | Deployed; `/health` and homepage verified |
 
 ## 13. Known Limitations
@@ -117,6 +118,7 @@ No hardcoded demo accounts are shipped. Create an account on the Sign Up tab at 
 - Render free-tier cold starts may take 30–60 seconds on the first request after inactivity.
 - Chat session history (`_SESSION_HISTORY`) is stored in-memory per process.
 - Order status progression uses in-process `threading.Timer` rather than a distributed task queue.
+- Browser voice input (`SpeechRecognition` / `webkitSpeechRecognition`) and speech synthesis (`window.speechSynthesis`) depend on browser support (best supported in Chromium-based browsers and Edge; unavailable or limited in some headless/Firefox environments).
 
 ## 14. Deployment & API Links
 

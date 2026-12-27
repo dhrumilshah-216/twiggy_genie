@@ -78,5 +78,11 @@ flowchart LR
 - FastAPI + SQLAlchemy 2.0 + Alembic for typed, PostgreSQL-compatible persistence.
 - `mcp` Python SDK (`stateless_http=True`) for standard Streamable HTTP compatibility.
 
-## 16. Trade-offs & Limitations
+## 16. Voice Interaction Flow (Frontend)
+- Implemented in `frontend/src/lib/useVoiceChat.ts` and `frontend/src/app/chat/page.tsx` using native browser Web Speech APIs (no external voice APIs).
+- **Voice Input**: `SpeechRecognition` / `webkitSpeechRecognition` (`en-IN`, `hi-IN`) inserts transcribed text into the chat input for user review/editing without auto-sending.
+- **Voice Output**: `window.speechSynthesis` / `SpeechSynthesisUtterance` with `autoSpeak` enabled by default. `feedStreamText()` queues complete sentences as they arrive, strips Markdown syntax, stops previous playback on new messages or `Stop`, and preserves manual `Speak` / `Stop` controls on assistant messages.
+
+## 17. Trade-offs & Limitations
 - In-memory `_SESSION_HISTORY` and `threading.Timer` order simulator are single-instance and reset on Render free-tier restarts.
+- Web Speech API availability and voice quality vary across browsers and operating systems.
