@@ -9,15 +9,28 @@ class Base(DeclarativeBase):
     """SQLAlchemy 2.0 declarative base."""
 
 
+def _normalize_database_url(url: str) -> str:
+    """Normalize postgres:// or postgresql:// URLs to use the psycopg v3 driver."""
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url[len("postgres://") :]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url[len("postgresql://") :]
+    return url
+
+
 def _create_engine():
     settings = get_settings()
+    db_url = _normalize_database_url(settings.DATABASE_URL)
     connect_args = {}
-    if settings.DATABASE_URL.startswith("sqlite"):
+    engine_kwargs = {"pool_pre_ping": True}
+    if db_url.startswith("sqlite"):
         connect_args["check_same_thread"] = False
+    else:
+        engine_kwargs["pool_recycle"] = 300
     return create_engine(
-        settings.DATABASE_URL,
+        db_url,
         connect_args=connect_args,
-        pool_pre_ping=True,
+        **engine_kwargs,
     )
 
 
