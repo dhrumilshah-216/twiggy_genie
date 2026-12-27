@@ -12,3 +12,4 @@ data/*
 !data/seed/
 frontend/.next/
 frontend/out/
+.mcp.*

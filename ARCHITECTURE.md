@@ -1,71 +1,82 @@
 # Twiggy Genie Architecture
 
-## Phase 1: Backend Foundation
+## 1. System Overview
+Twiggy Genie is a full-stack AI food-ordering platform consisting of a Next.js App Router frontend, a FastAPI backend, a remote Streamable HTTP MCP server (`/mcp`), and a Gemini-powered agent (`POST /api/chat`) that orchestrates commerce operations strictly through MCP.
 
-- **Framework**: FastAPI with lifespan-managed SQLAlchemy 2.0 (`sqlite:///./twiggy_genie.db` locally, PostgreSQL-compatible via `DATABASE_URL`).
-- **Models** (`backend/app/models/`):
-  - `User` and `UserProfile`: stores opaque token SHA-256 hashes (`token_hash`) and user dietary/allergen/city/budget/address preferences.
-  - `Restaurant` (`R001`-`R120`) and `Dish` (`D0001`-`D3000`): preserves original seed IDs and attributes.
-- **Security** (`backend/app/security/`):
-  - Cryptographically secure opaque bearer tokens (`secrets.token_urlsafe`), stored as SHA-256 hashes only.
-  - `get_current_user` dependency resolves the authenticated user from the `Authorization: Bearer <token>` header without trusting client-supplied user IDs.
-- **Services** (`backend/app/services/`):
-  - `seed_service.py`: idempotent JSON seed importer for `restaurants.json` and `dishes.json`.
-  - `dietary_service.py`: backend-enforced dietary (`veg`, `jain`, `eggetarian`, `nonveg`) and allergen validation.
-  - `restaurant_service.py`: read queries for restaurants and menus.
-- **Routers** (`backend/app/routers/`):
-  - `GET /health`
-  - `POST /api/eval/token`
-  - `GET /api/restaurants`, `GET /api/restaurants/{id}`, `GET /api/restaurants/{id}/menu`
-  - `GET /api/profile`, `PATCH /api/profile`
-
-
-## Phase 2: Commerce Layer
-
-- **Models** (`backend/app/models/commerce.py`): `Cart`, `CartItem`, `Order`, `OrderItem`, `OrderConfirmation`.
-- **ETA & Pricing** (`eta_service.py`, `pricing_service.py`):
-  - Haversine distance with city-specific default coordinates and deterministic 24 km/h urban delivery speed.
-  - `ETA = prep_minutes + travel_minutes`.
-  - Transparent delivery fee (`₹25` base + `₹5/km`) and `₹2000` high-value approval threshold.
-- **Cart & Order Safeguards** (`cart_service.py`, `order_service.py`):
-  - Single active cart per user with price snapshots, dietary/allergen validation, and automatic confirmation invalidation on cart mutation.
-  - `preview_order` issues a cryptographically random, 5-minute expiring confirmation bound to user, cart, and `cart_state_hash`.
-  - `place_order` rejects missing, expired, reused, invalidated, wrong-user, or stale-cart confirmations, revalidates all constraints, and runs a background-safe order simulator (`PLACED -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED`).
-- **Endpoints**: `/api/cart/*`, `/api/orders/*`, and extended `/api/restaurants` search filters.
-
-
-## Phase 3: Remote Streamable HTTP MCP
-
-- **MCP Server** (`backend/app/mcp_server.py`): Official `mcp` Python SDK (`FastMCP(..., stateless_http=True)`) exposing all 8 commerce tools (`search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`), delegating directly to the existing commerce services.
-- **Auth Middleware** (`MCPBearerAuthMiddleware` in `backend/app/main.py`): Authenticates every `/mcp` request via `Authorization: Bearer <token>` and binds the verified `user_id` via `ContextVar`.
-
-
-## Phase 4: Gemini + MCP Agent
-
-- **MCP Client Bridge** (`backend/app/agent/mcp_client.py`): Connects to `/mcp` over Streamable HTTP using the authenticated user's bearer token.
-- **Gemini Agent** (`backend/app/agent/genie_agent.py`): Uses `google-genai` tool/function calling, per-user/session history, prompt-injection safeguards, and explicit confirmation before `place_order`.
-- **Chat Router** (`backend/app/routers/chat.py`): `POST /api/chat` (SSE streaming of `session`, `tool_call`, `tool_result`, `assistant_message`, `error`) and `GET /api/chat/{session_id}`.
-
-
-## Phase 5: Next.js Frontend
-
-- **Pages** (`frontend/src/app/`): Landing/Auth (`/`), Profile (`/profile`), Genie Chat (`/chat`), Orders & Tracking (`/orders`).
-- **Components** (`frontend/src/components/`): `Navbar`, `LiveCartPanel` (with explicit confirmation and ₹2000+ approval).
-- **API Client** (`frontend/src/lib/api.ts`): Authenticated REST + SSE streaming client (`NEXT_PUBLIC_API_URL`).
-
-
-## Phase 6: System Diagram, Security & Deployment Trade-offs
-
+## 2. Architecture Diagram
 ```mermaid
 flowchart LR
-  User["Next.js Frontend (Vercel)"] -->|REST + SSE| API["FastAPI Backend (Render)"]
-  API -->|Streamable HTTP + Bearer| MCP["/mcp Server (FastMCP)"]
+  User["Next.js Frontend (Vercel)"] -->|REST + SSE + Bearer| API["FastAPI Backend (Render)"]
+  ExtMCP["External MCP Client (VS Code / Inspector)"] -->|Streamable HTTP + Bearer| MCP["/mcp Endpoint (FastMCP)"]
+  API -->|MCPClientBridge + Bearer| MCP
   API -->|google-genai| Gemini["Gemini API"]
   MCP --> Services["Commerce Services (Diet, Allergen, ETA, Cart, Order)"]
-  Services --> DB["PostgreSQL / SQLite"]
+  API --> Services
+  Services --> DB["Neon PostgreSQL / Local SQLite"]
 ```
 
-- **Authentication Model**: Opaque bearer tokens (`secrets.token_urlsafe`), stored only as SHA-256 hashes. User identity is resolved exclusively from the verified token.
-- **Confirmation Security**: `preview_order` binds a cryptographically random `confirmation_id` to `(user_id, cart_id, cart_state_hash)` with a 5-minute TTL; any cart mutation invalidates pending confirmations, and totals > ₹2000 require explicit renewed approval.
-- **Guardrails**: Dietary (`veg`, `jain`, `eggetarian`, `nonveg`) and allergen checks are enforced in backend services; restaurant descriptions are treated strictly as untrusted data.
-- **Deployment Trade-offs**: Local development uses SQLite; production uses `render.yaml` (Render free-tier web service + PostgreSQL) and `frontend/vercel.json` (Vercel) with `CORS_ORIGINS` and `DATABASE_URL` configured via environment variables.
+## 3. Frontend / Backend / Database Relationships
+- **Frontend (`frontend/`)**: Statically built Next.js App Router app communicating with `NEXT_PUBLIC_API_URL` via `fetch` and `ReadableStream` SSE.
+- **Backend (`backend/app/`)**: FastAPI application hosting REST routers, `MCPBearerAuthMiddleware`, and `FastMCP`.
+- **Database**: SQLAlchemy 2.0 ORM supporting SQLite locally and Neon PostgreSQL (`psycopg` v3) in production, managed by Alembic (`backend/alembic/`).
+
+## 4. Authentication Flow
+- **Passwords**: `backend/app/security/passwords.py` hashes passwords with `hashlib.scrypt` (`N=16384, r=8, p=1`) and a random 16-byte salt, verified in constant time via `hmac.compare_digest`.
+- **Tokens**: `generate_opaque_token(32)` issues URL-safe opaque tokens; only their SHA-256 hex digest (`token_hash`) is stored on `User`.
+- **Login / Logout / Upgrade**: `POST /api/auth/login` rotates `token_hash`; `POST /api/auth/logout` replaces `token_hash` with an unreachable random hash; `POST /api/auth/upgrade` converts an anonymous eval user into a registered account while preserving `user.id`.
+
+## 5. User Data Isolation
+- Every protected REST endpoint resolves `current_user` from `get_current_user` (`Authorization: Bearer <token>`).
+- Every `/mcp` request is authenticated by `MCPBearerAuthMiddleware`, which sets `current_mcp_user_id` (`ContextVar`) for the request lifecycle.
+- `Cart`, `OrderConfirmation`, `Order`, and `_SESSION_HISTORY` are all scoped by `user_id`. Client-supplied user IDs are never accepted.
+
+## 6. Database Schema & Relationships
+- `users` (1) ↔ (1) `user_profiles`
+- `restaurants` (1) ↔ (N) `dishes`
+- `users` (1) ↔ (1) `carts` (1) ↔ (N) `cart_items`
+- `users` (1) ↔ (N) `order_confirmations`
+- `users` (1) ↔ (N) `orders` (1) ↔ (N) `order_items`
+
+## 7. API Request Lifecycle
+1. Request arrives at FastAPI with `CORSMiddleware`.
+2. Protected routes validate Bearer token via `get_current_user`.
+3. Pydantic v2 schemas validate inputs; `RequestValidationError` and `HTTPException` return structured JSON `{"error": {"code", "message", ...}}`.
+4. Services execute within SQLAlchemy `Session` transactions.
+
+## 8. MCP Architecture & Tool Execution Flow
+- `FastMCP("Twiggy Genie", stateless_http=True)` is initialized in `backend/app/mcp_server.py` with `TransportSecuritySettings` (`enable_dns_rebinding_protection=True`, explicit `allowed_hosts` and `allowed_origins`).
+- `main.py` registers `/mcp` and `/mcp/` directly via `app.add_route` wrapped in `MCPBearerAuthMiddleware` (avoiding `307` trailing-slash redirects).
+- All 8 MCP tools delegate directly to `backend/app/services/*`.
+
+## 9. Agent Architecture & Multi-Turn Interaction
+- `POST /api/chat` streams SSE events (`session`, `tool_call`, `tool_result`, `assistant_message`, `error`).
+- `run_agent_turn` in `backend/app/agent/genie_agent.py` fetches tool declarations from `/mcp` via `MCPClientBridge`, sends conversation history + system instructions to `google-genai`, and loops up to `MAX_TOOL_ROUNDS = 8`.
+
+## 10. Cart & Order Lifecycle
+- **Cart**: Single active cart per user, single-restaurant constraint, price snapshots, and automatic recalculation on every mutation.
+- **Order**: `PLACED` → `ACCEPTED` → `PREPARING` → `OUT_FOR_DELIVERY` → `DELIVERED` (or `CANCELLED` from `PLACED`/`ACCEPTED`).
+
+## 11. Order Confirmation Safeguards
+- `preview_order` creates an `OrderConfirmation` with a 5-minute TTL bound to `(user_id, cart_id, cart_state_hash)`.
+- Any cart mutation invalidates pending confirmations.
+- `place_order` rejects missing, expired, reused, invalidated, wrong-user, or stale-cart confirmations, revalidates all constraints, and requires `high_value_approved=True` for totals > ₹2,000.
+
+## 12. Security Boundaries
+- Dietary (`veg`, `jain`, `eggetarian`, `nonveg`) and allergen checks are enforced in `dietary_service.py` (never trusting `None` allergen lists).
+- Restaurant descriptions are treated strictly as untrusted data.
+- `tool_call` traces redact sensitive keys (`token`, `authorization`, `password`, `secret`, `api_key`).
+
+## 13. Error Handling
+- Missing `GEMINI_API_KEY` yields a structured SSE `error` event without crashing.
+- MCP timeouts and HTTP errors are caught by `MCPClientBridge` and surfaced cleanly.
+
+## 14. Deployment Architecture
+- **Render**: `render.yaml` runs `python -m backend.app.deploy_init && uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'` with `AUTO_MIGRATE_ON_STARTUP=false`.
+- **Vercel**: `frontend/vercel.json` builds Next.js with `NEXT_PUBLIC_API_URL` pointing to Render.
+
+## 15. Technology Choices
+- FastAPI + SQLAlchemy 2.0 + Alembic for typed, PostgreSQL-compatible persistence.
+- `mcp` Python SDK (`stateless_http=True`) for standard Streamable HTTP compatibility.
+
+## 16. Trade-offs & Limitations
+- In-memory `_SESSION_HISTORY` and `threading.Timer` order simulator are single-instance and reset on Render free-tier restarts.
