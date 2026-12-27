@@ -3,8 +3,7 @@ services:
     name: twiggy-genie-backend
     runtime: python
     plan: free
-    buildCommand: pip install -r backend/requirements.txt
-    preDeployCommand: python -m backend.app.deploy_init
+    buildCommand: pip install -r backend/requirements.txt && python -m backend.app.deploy_init
     startCommand: uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
     healthCheckPath: /health
     envVars:
