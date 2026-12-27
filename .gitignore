@@ -8,6 +8,7 @@ __pycache__/
 *.sqlite
 *.sqlite3
 node_modules/
-data/
+data/*
+!data/seed/
 frontend/.next/
 frontend/out/
