@@ -5,6 +5,7 @@ import LiveCartPanel from "../../components/LiveCartPanel";
 import Navbar from "../../components/Navbar";
 import { getCart, streamChat } from "../../lib/api";
 import { useRequireAuth } from "../../lib/useRequireAuth";
+import { useVoiceChat, type VoiceLang } from "../../lib/useVoiceChat";
 import type {
   Cart,
   ChatMessage,
@@ -27,6 +28,22 @@ export default function ChatPage() {
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
+
+  const {
+    lang,
+    setLang,
+    listening,
+    speakingId,
+    autoSpeak,
+    setAutoSpeak,
+    voiceError,
+    startListening,
+    speak,
+    stopSpeaking,
+    feedStreamText,
+  } = useVoiceChat((transcript) => {
+    setInput((prev) => (prev.trim() ? `${prev.trim()} ${transcript}` : transcript));
+  });
 
   useEffect(() => {
     if (!profile) return;
@@ -60,6 +77,7 @@ export default function ChatPage() {
   const sendMessage = async (text: string) => {
     const trimmed = text.trim();
     if (!trimmed || streaming) return;
+    stopSpeaking();
     setInput("");
     setError(null);
     setStreaming(true);
@@ -88,11 +106,15 @@ export default function ChatPage() {
             prev.map((m) => (m.id === assistantId ? { ...m, tools: [...tools] } : m))
           );
         } else if (ev.type === "assistant_message") {
+          const replyText = String(ev.content || "");
           setMessages((prev) =>
             prev.map((m) =>
-              m.id === assistantId ? { ...m, content: String(ev.content || "") } : m
+              m.id === assistantId ? { ...m, content: replyText } : m
             )
           );
+          if (autoSpeak && replyText) {
+            feedStreamText(assistantId, replyText, true);
+          }
         } else if (ev.type === "error") {
           setError(String(ev.message || "Agent error"));
         }
@@ -111,11 +133,35 @@ export default function ChatPage() {
       <Navbar />
       <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 lg:grid-cols-3">
         <section className="flex h-[78vh] flex-col rounded-2xl border border-stone-200 bg-white shadow-sm lg:col-span-2">
-          <div className="border-b border-stone-100 px-5 py-3.5">
-            <h1 className="text-base font-semibold">Ask Twiggy Genie</h1>
-            <p className="text-xs text-stone-500">
-              Powered by Gemini + Streamable HTTP MCP
-            </p>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 px-5 py-3.5">
+            <div>
+              <h1 className="text-base font-semibold">Ask Twiggy Genie</h1>
+              <p className="text-xs text-stone-500">
+                Powered by Gemini + Streamable HTTP MCP
+              </p>
+            </div>
+            <div className="flex items-center gap-3 text-xs">
+              <select
+                aria-label="Voice language"
+                value={lang}
+                onChange={(e) => setLang(e.target.value as VoiceLang)}
+                className="rounded-lg border border-stone-200 bg-white px-2 py-1 text-xs text-stone-700"
+              >
+                <option value="en-IN">English (IN)</option>
+                <option value="hi-IN">Hindi (IN)</option>
+              </select>
+              <label className="flex cursor-pointer items-center gap-1.5 text-stone-600">
+                <input
+                  type="checkbox"
+                  checked={autoSpeak}
+                  onChange={(e) => {
+                    setAutoSpeak(e.target.checked);
+                    if (!e.target.checked) stopSpeaking();
+                  }}
+                />
+                <span>Auto-speak</span>
+              </label>
+            </div>
           </div>
 
           {placedOrder && (
@@ -124,9 +170,9 @@ export default function ChatPage() {
             </div>
           )}
 
-          {error && (
+          {(error || voiceError) && (
             <div className="mx-4 mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-              {error}
+              {error || voiceError}
             </div>
           )}
 
@@ -197,6 +243,27 @@ export default function ChatPage() {
                 >
                   {m.content || (streaming && m.role === "assistant" ? "Thinking..." : "")}
                 </div>
+                {m.role === "assistant" && m.content && (
+                  <div className="mt-1 flex items-center gap-2">
+                    {speakingId === m.id ? (
+                      <button
+                        type="button"
+                        onClick={stopSpeaking}
+                        className="rounded-md border border-stone-200 bg-white px-2 py-0.5 text-[11px] font-medium text-red-600 hover:bg-stone-50"
+                      >
+                        Stop
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => speak(m.id, m.content)}
+                        className="rounded-md border border-stone-200 bg-white px-2 py-0.5 text-[11px] font-medium text-stone-600 hover:bg-stone-50"
+                      >
+                        Speak
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -208,6 +275,19 @@ export default function ChatPage() {
             }}
             className="flex gap-2 border-t border-stone-100 p-3"
           >
+            <button
+              type="button"
+              onClick={startListening}
+              disabled={streaming}
+              title={listening ? "Stop listening" : "Speak message"}
+              className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
+                listening
+                  ? "border-red-300 bg-red-50 text-red-700"
+                  : "border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100"
+              } disabled:opacity-50`}
+            >
+              {listening ? "Listening..." : "Mic"}
+            </button>
             <input
               type="text"
               value={input}
