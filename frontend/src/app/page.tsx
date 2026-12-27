@@ -177,10 +177,11 @@ export default function LandingPage() {
           {mode === "signin" && (
             <form onSubmit={handleSignIn} className="space-y-4">
               <div>
-                <label className="mb-1 block text-xs font-medium text-stone-600">
+                <label htmlFor="signin-email" className="mb-1 block text-xs font-medium text-stone-600">
                   Email
                 </label>
                 <input
+                  id="signin-email"
                   type="email"
                   required
                   value={email}
@@ -190,10 +191,11 @@ export default function LandingPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-stone-600">
+                <label htmlFor="signin-password" className="mb-1 block text-xs font-medium text-stone-600">
                   Password
                 </label>
                 <input
+                  id="signin-password"
                   type="password"
                   required
                   value={password}
@@ -215,10 +217,11 @@ export default function LandingPage() {
           {mode === "signup" && (
             <form onSubmit={handleSignUp} className="space-y-3.5">
               <div>
-                <label className="mb-1 block text-xs font-medium text-stone-600">
+                <label htmlFor="signup-name" className="mb-1 block text-xs font-medium text-stone-600">
                   Name
                 </label>
                 <input
+                  id="signup-name"
                   type="text"
                   required
                   value={name}
@@ -228,10 +231,11 @@ export default function LandingPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-stone-600">
+                <label htmlFor="signup-email" className="mb-1 block text-xs font-medium text-stone-600">
                   Email
                 </label>
                 <input
+                  id="signup-email"
                   type="email"
                   required
                   value={email}
@@ -241,10 +245,11 @@ export default function LandingPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-stone-600">
+                <label htmlFor="signup-password" className="mb-1 block text-xs font-medium text-stone-600">
                   Password (min 8 chars)
                 </label>
                 <input
+                  id="signup-password"
                   type="password"
                   required
                   minLength={8}
@@ -256,10 +261,11 @@ export default function LandingPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-stone-600">
+                  <label htmlFor="signup-city" className="mb-1 block text-xs font-medium text-stone-600">
                     City
                   </label>
                   <select
+                    id="signup-city"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                     className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm"
@@ -274,10 +280,11 @@ export default function LandingPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-stone-600">
+                  <label htmlFor="signup-diet" className="mb-1 block text-xs font-medium text-stone-600">
                     Diet
                   </label>
                   <select
+                    id="signup-diet"
                     value={diet}
                     onChange={(e) => setDiet(e.target.value as DietType)}
                     className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm"
@@ -291,10 +298,11 @@ export default function LandingPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-stone-600">
+                  <label htmlFor="signup-allergens" className="mb-1 block text-xs font-medium text-stone-600">
                     Allergens
                   </label>
                   <input
+                    id="signup-allergens"
                     type="text"
                     value={allergens}
                     onChange={(e) => setAllergens(e.target.value)}
@@ -303,10 +311,11 @@ export default function LandingPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-stone-600">
+                  <label htmlFor="signup-budget" className="mb-1 block text-xs font-medium text-stone-600">
                     Budget (₹)
                   </label>
                   <input
+                    id="signup-budget"
                     type="number"
                     min={50}
                     required
@@ -332,10 +341,11 @@ export default function LandingPage() {
                 Save your current cart, profile, and order history to a permanent account.
               </p>
               <div>
-                <label className="mb-1 block text-xs font-medium text-stone-600">
+                <label htmlFor="upgrade-name" className="mb-1 block text-xs font-medium text-stone-600">
                   Name
                 </label>
                 <input
+                  id="upgrade-name"
                   type="text"
                   required
                   value={name}
@@ -345,10 +355,11 @@ export default function LandingPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-stone-600">
+                <label htmlFor="upgrade-email" className="mb-1 block text-xs font-medium text-stone-600">
                   Email
                 </label>
                 <input
+                  id="upgrade-email"
                   type="email"
                   required
                   value={email}
@@ -358,10 +369,11 @@ export default function LandingPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-stone-600">
+                <label htmlFor="upgrade-password" className="mb-1 block text-xs font-medium text-stone-600">
                   Password (min 8 chars)
                 </label>
                 <input
+                  id="upgrade-password"
                   type="password"
                   required
                   minLength={8}

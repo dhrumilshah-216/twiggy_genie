@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field, field_validator
 from backend.app.schemas.eval import DietType
 from backend.app.security.passwords import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH
 
-_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$")
 
 
 class SignUpRequest(BaseModel):
