@@ -4,18 +4,15 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r backend/requirements.txt
-    startCommand: uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
+    preDeployCommand: python -m backend.app.deploy_init
+    startCommand: uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: twiggy-genie-db
-          property: connectionString
+        sync: false
       - key: GEMINI_API_KEY
         sync: false
       - key: CORS_ORIGINS
         sync: false
-
-databases:
-  - name: twiggy-genie-db
-    plan: free
+      - key: AUTO_MIGRATE_ON_STARTUP
+        value: "false"

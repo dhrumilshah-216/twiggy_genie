@@ -75,13 +75,15 @@ class MCPBearerAuthMiddleware:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    Base.metadata.create_all(bind=engine)
-    run_auth_migrations(engine)
-    db = SessionLocal()
-    try:
-        seed_database(db)
-    finally:
-        db.close()
+    settings = get_settings()
+    if settings.AUTO_MIGRATE_ON_STARTUP:
+        Base.metadata.create_all(bind=engine)
+        run_auth_migrations(engine)
+        db = SessionLocal()
+        try:
+            seed_database(db)
+        finally:
+            db.close()
     async with mcp.session_manager.run():
         yield
 
