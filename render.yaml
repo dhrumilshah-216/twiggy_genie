@@ -14,7 +14,5 @@ services:
         sync: false
       - key: CORS_ORIGINS
         sync: false
-      - key: MCP_SERVER_URL
-        sync: false
       - key: AUTO_MIGRATE_ON_STARTUP
         value: "false"

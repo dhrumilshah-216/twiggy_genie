@@ -7,7 +7,16 @@ import type {
   UserProfile,
 } from "./types";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL ||
+  (process.env.NODE_ENV === "production" ? "" : "http://localhost:8000");
+
+function getApiUrl(): string {
+  if (!API_URL) {
+    throw new Error("NEXT_PUBLIC_API_URL is not configured for production");
+  }
+  return API_URL;
+}
 const TOKEN_KEY = "twiggy_genie_token";
 
 export function getToken(): string | null {
@@ -45,7 +54,7 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  const res = await fetch(`${API_URL}${path}`, { ...init, headers });
+  const res = await fetch(`${getApiUrl()}${path}`, { ...init, headers });
   if (!res.ok) {
     if (res.status === 401) {
       clearToken();
@@ -188,7 +197,7 @@ export async function streamChat(
   onEvent: (event: Record<string, unknown>) => void
 ): Promise<void> {
   const token = getToken();
-  const res = await fetch(`${API_URL}/api/chat`, {
+  const res = await fetch(`${getApiUrl()}/api/chat`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
